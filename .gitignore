@@ -1,0 +1,22 @@
+# Local configuration
+config/user-paths.yaml
+.env
+.env.*
+!.env.example
+
+# Python environment
+**/pose_env/
+**/.venv/
+**/__pycache__/
+*.pyc
+
+# Temporary workflow data
+validation/input/*
+validation/intermediate/*
+validation/output/*
+!validation/**/.gitkeep
+
+# Temporary files
+*.blend1
+*.tmp
+*.log

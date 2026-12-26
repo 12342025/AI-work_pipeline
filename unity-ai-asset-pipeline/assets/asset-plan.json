@@ -1,0 +1,16 @@
+{
+  "mode": "dry-run",
+  "task": "sample-character",
+  "assets": [
+    {
+      "name": "SampleCharacter",
+      "type": "character",
+      "method": "whole",
+      "triangle_budget": 30000,
+      "texture_size": 2048,
+      "references": [],
+      "requires_animation": true
+    }
+  ],
+  "approved_external_generation": false
+}

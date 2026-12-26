@@ -1,0 +1,21 @@
+# Copy to user-paths.yaml and edit for your machine. Do not commit personal paths.
+project:
+  name: FPS-demo
+  root: "<SET_YOUR_PROJECT_ROOT>"  # e.g. D:/Projects/MyGame
+  asset_root: "${PROJECT_ROOT}/asset"
+  pipeline_root: "${PROJECT_ROOT}/AI-work-pipeline"
+  validation_root: "${PIPELINE_ROOT}/validation"
+  source_root: "${PIPELINE_ROOT}/source"
+  # Unity project root can be the project root if Assets/Packages/ProjectSettings exist.
+  unity_project_root: "${PROJECT_ROOT}"
+
+tools:
+  blender_exe: "blender"       # or absolute path to blender.exe
+  blender_python: "python"    # or Blender's bundled Python executable
+  unity_exe: ""                # optional; leave blank if editor is launched manually
+  tripo_mcp: ""                # configure only after a real MCP server is connected
+
+skills:
+  unity_asset: "unity-ai-asset-pipeline"
+  blender_props: "blender-modular-props"
+  character_animation: "character-video-animation"

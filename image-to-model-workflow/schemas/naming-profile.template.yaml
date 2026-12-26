@@ -1,0 +1,10 @@
+profile: default
+asset_type: "<character|weapon|prop|vehicle|environment|ui-item>"
+name: "<PascalCase asset name>"
+module_separator: "_"
+version_format: "_v001"
+folders:
+  model: Models
+  material: Materials
+  texture: Textures
+  animation: Animations

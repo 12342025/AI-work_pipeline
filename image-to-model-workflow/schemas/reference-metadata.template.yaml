@@ -1,0 +1,11 @@
+id: REF-0001
+asset_name: "<asset-name>"
+asset_type: "<type>"
+source_files: []
+views: [front, side, back]
+style_notes: ""
+lighting_notes: ""
+known_occlusions: []
+confidence: unreviewed
+review_status: pending
+created_at: "YYYY-MM-DD"
