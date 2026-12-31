@@ -8,6 +8,7 @@ p=argparse.ArgumentParser()
 p.add_argument('pose',type=Path)
 p.add_argument('--video',type=Path)
 p.add_argument('--out',type=Path)
+p.add_argument('--font', type=Path, required=True, help='Font with Chinese glyphs')
 args=p.parse_args()
 data=json.loads(args.pose.read_text(encoding='utf8'))
 rows=data['rows'];report=data['report'];threshold=report['threshold']
@@ -16,7 +17,7 @@ v=cv.VideoCapture(str(src))
 if not rows or not v.isOpened():raise SystemExit('No rows or missing local video. Use --video to relocate.')
 out=args.out or args.pose.parent/'diagnostics'
 out.mkdir(parents=True,exist_ok=False)
-fonts={s:ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',s) for s in (15,18,21,26)}
+fonts={s:ImageFont.truetype(str(args.font),s) for s in (15,18,21,26)}
 bg='#101923';white='#f3f6fa';gray='#a9bed0';green='#49e4b6';orange='#ffb54e';red='#ff6475'
 names=dict(zip([11,12,13,14,15,16,23,24,25,26,27,28,31,32],'左肩 右肩 左肘 右肘 左腕 右腕 左髋 右髋 左膝 右膝 左踝 右踝 左脚尖 右脚尖'.split()))
 edges=[(11,12),(23,24)]+[(i+s,j+s) for s in (0,1) for i,j in [(11,13),(13,15),(11,23),(23,25),(25,27),(27,31)]]

@@ -17,6 +17,3 @@ description: Plan, generate, optimize and validate Unity game assets from refere
 按 references/quality.md 验收。若本机 Blender 可用，可运行 `blender -b --factory-startup --python <skill目录>/scripts/inspect_mesh.py -- <可信FBX或GLB路径>`；使用实际可执行文件路径，记录输出。Unity 导入需用户批准并遵循项目约定；无 Unity 工具时只提供导入步骤。未运行的测试标记未验证。输出 report.md：计划、实际结果、失败项、待人工检查、下一步。
 ## 6. 反馈
 记录 feedback.md，定位需要修改的部件，保留已通过资产，使用新版本文件名。不得自动修改 Skill 本身；提出规则改进建议供用户审核。
-
-## 路径与可移植性
-所有路径以当前工作目录和用户配置为准。优先读取项目根目录的 `config/user-paths.yaml`；模板见 `config/user-paths.template.yaml`。不得假定任何用户目录存在。正式资产写入 `asset_root`，临时验证写入 `validation_root`，Blender 源文件写入 `source_root`。

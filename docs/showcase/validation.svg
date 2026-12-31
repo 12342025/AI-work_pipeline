@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="228" viewBox="0 0 960 228" role="img" aria-labelledby="title">
+  <title id="title">AI Work Pipeline validation evidence</title>
+  <rect width="960" height="228" rx="20" fill="#101923"/>
+  <g font-family="system-ui, sans-serif">
+    <text x="38" y="51" font-size="23" font-weight="650" fill="#f3f6fa">Workflow evidence</text>
+    <path d="M38 73H922 M321 95V189 M626 95V189" stroke="#304357"/>
+    <g fill="#55dfc6" font-size="43" font-weight="700">
+      <text x="38" y="142">20/20</text>
+      <text x="349" y="142">174</text>
+      <text x="654" y="142">8</text>
+    </g>
+    <g fill="#c4d2df" font-size="16">
+      <text x="38" y="175">Required files checked</text>
+      <text x="349" y="175">Skeleton preview frames</text>
+      <text x="654" y="175">Modular prop sockets</text>
+    </g>
+  </g>
+</svg>

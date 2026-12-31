@@ -1,38 +1,42 @@
-# AI-work-pipeline
+# AI Work Pipeline
 
-面向 Unity 游戏资产的可移植 AI 建模工作流。当前版本基于三个用户提供的 Skill 包整理：`unity-ai-asset-pipeline`、`blender-modular-props`、`character-video-animation`。原有脚本、参考资源、模型文件和主要执行规范予以保留；本次增加统一调度器、路径模板、阶段子 Skill、README 和验证框架。
+从图片或视频参考出发，为 Unity 项目规划资产，在 Blender 制作或修正，最后用可复核的产物验收。工作流和执行 Skill 可以分别安装。
 
-## 项目目录建议
+![工作流验证概览：20 项静态文件、174 帧骨骼预览、8 个游戏道具插槽](docs/showcase/validation.svg)
 
-```text
-FPS-demo/
-├── asset/                         # 正式验收资产
-└── AI-work-pipeline/              # 工作流定义与验证工程
-    ├── README.md
-    ├── config/
-    ├── image-to-model-workflow/
-    ├── unity-ai-asset-pipeline/
-    ├── blender-modular-props/
-    ├── character-video-animation/
-    ├── validation/                 # 临时输入/中间结果/报告
-    └── docs/
+## Skills
+
+| Skill | 使用场景 | 主要产物或验证 |
+| --- | --- | --- |
+| [图像到模型工作流](image-to-model-workflow/SKILL.md) | 接收图片，判断参考是否够用，编排建模与评审 | 资产规格、命名规则、反馈和 Unity 验收报告模板 |
+| [Unity 资产制作](unity-ai-asset-pipeline/SKILL.md) | 从参考规划角色、道具和场景 | 资产方案、网格与材质检查、导入验收 |
+| [Blender 模块化道具](blender-modular-props/SKILL.md) | 制作游戏道具白模、可换部件与多套材质 | 模块插槽、轮廓 IoU 工具、装配穿插审计 |
+| [角色视频动画](character-video-animation/SKILL.md) | 从授权视频提取姿态，复用缓存，局部修正或重定向动作 | 多视角预览、帧级误差报告和可选 Unity 回读 |
+| [多 Agent 开发](multi-agent-development/SKILL.md) | 将软件变更按接口和文件所有权拆分 | 并行任务约定、Git 集成和独立业务回归 |
+| [Unity CLI 桥接](unity-cli-bridge/SKILL.md) | 检查已打开的 Unity 编辑器及场景 | 场景层级查询、组件操作和结果回读 |
+
+## 使用案例
+
+![搬箱行走骨骼预览，第 87 帧的正面、侧面和背面](docs/showcase/carry-box-frame-087.jpg)
+
+搬箱行走案例保留了 **174 帧**骨骼预览。第 87 帧展示三个视角。求解报告的最大可达误差为 **128.47 mm**，适合定位需要复查的片段。动画、道具和总调度的证据口径见[案例与验证记录](docs/showcase/README.md)。
+
+## 开始使用
+
+1. 安装需要的 Skill。使用总调度器时，同时安装它调用的执行 Skill。
+2. 将 [路径模板](config/user-paths.template.yaml) 复制为同目录的 `user-paths.yaml`，填写自己的项目根、输入和输出路径，以及本机工具位置。动画任务的 Blender、Unity 和字体路径按对应 Skill 文档填写。
+3. 根据 [安装说明](docs/installation.md) 检查环境。可以先运行 `python image-to-model-workflow/tests/validate_workflow.py --root .`，再做一个小规模的实际任务。
+
+## 维护与发布
+
+需要 Python 3.10+、Git 和已授权的 GitHub 凭据。在仓库根执行。
+
+```powershell
+python tools/publish_skills.py
+python tools/publish_skills.py --apply
+python tools/publish_skills.py --push
 ```
 
-## 快速开始
-1. 将 `AI-work-pipeline` 放入项目根目录。
-2. 复制 `config/user-paths.template.yaml` 为 `config/user-paths.yaml`，修改为本机路径。
-3. 将四个 Skill 目录分别复制到自己的 Codex skills 目录：总调度器 + 三个执行 Skill。
-4. 按 `docs/installation.md` 检查工具与运行环境。
-5. 先运行静态验证，再执行一个低成本单资产测试。
+第一条预检本地五份 Skill，第二条写入当前克隆，第三条验证远端分支后提交并推送。可通过 `--source` 指定另一个本地 Skill 根目录，通过 `--repo` 指定目标克隆。发布会同步清单内的文本和脚本，检测到未处理的绝对路径或凭据模式会中止。已有案例资源、模型、缓存和个人配置不参与日常同步。发布已人工审核的展示更新时加 `--include-showcase`。
 
-## Skill 职责
-- `image-to-model-workflow`：总调度与流程状态管理。
-- `unity-ai-asset-pipeline`：资产规划、生成调度和 Unity 资产验收。
-- `blender-modular-props`：模块化道具/武器建模、接口和材质交付。
-- `character-video-animation`：视频姿态捕捉、动作编辑、骨架与 Unity 动画验证。
-
-## 验证边界
-静态脚本通过只说明目录和文档结构符合预期，不代表外部 MCP、Blender、Unity 或在线生成服务已真实执行。报告必须区分 PASS、FAIL、BLOCKED、NOT_RUN。
-
-## 原始资源说明
-`character-video-animation/pose_env` 是上传包内的 Windows/Python 3.13 环境快照（体积较大且含平台专用二进制）；新机器不应假定可直接复用。保留它是为了不丢失用户原始环境文件，跨机器安装请按 `docs/installation.md` 重建。
+推送在本地提交后失败时，先检查该提交及失败原因。若远端仍处在该提交的父提交，使用常规 `git push` 重试。

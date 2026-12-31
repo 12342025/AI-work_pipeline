@@ -20,7 +20,14 @@ def ik(a,p,target,l,r,limit,pole):
   h=np.eye(3)[np.argmin(abs(u))]
   h-=u*(h@u)
  return a+x*u+np.sqrt(max(0,l*l-x*x))*unit(h),a+dist*u
-src,plan,out=map(Path,sys.argv[1:])
+import argparse,hashlib
+cli=argparse.ArgumentParser()
+for arg in ('src','plan','out'):cli.add_argument(arg,type=Path)
+cli.add_argument('--parent',type=Path)
+cli.add_argument('--context',type=int,default=6)
+args=cli.parse_args()
+src,plan,out=args.src,args.plan,args.out
+if args.context<0:raise ValueError('negative context')
 raw=read(src);cfg=read(plan)
 fps=raw['report']['fps'] if 'rows' in raw else raw['fps']
 sides='LR'
@@ -81,11 +88,11 @@ for name,(start,end) in phases.items():
  if not 1<=start<=end<=N or any(labels[start-1:end]):raise ValueError(name)
  labels[start-1:end]=[name]*(end-start+1)
 if not all(labels):raise ValueError('phase gap')
-def solve(points):
- result=[];audit=[]
- for t in range(N):
+def solve(points,indices,result,audit):
+ for t in indices:
   q={j:p[t].copy() for j,p in points.items()}
   for a,b in edges[:6]:q[b]=q[a]+length[b]*unit(points[b][t]-points[a][t])
+  rows=[]
   for a,b,c in chains:
    s=c[0];leg=c.endswith('Ankle')
    goal=q[c].copy();kind='free'
@@ -100,10 +107,9 @@ def solve(points):
      else:goal=pin-vec
    q[b],q[c]=ik(q[a],q[b],goal,length[b],length[c],cfg.get('kneeMax',155) if leg else cfg.get('elbowMax',160),cfg.get('poles',{}).get(b))
    if leg:q[toe]=q[c]+vec
-   audit.append([t+1,labels[t],c,kind,float(norm(goal-q[c])*1000)])
-  result.append({j:q[j].tolist() for j in names})
- return result,audit
-base,_=solve(P)
+   rows.append([t+1,labels[t],c,kind,float(norm(goal-q[c])*1000)])
+  result[t]={j:q[j].tolist() for j in names}
+  audit[t]=rows
 Q={k:v.copy() for k,v in P.items()}
 mask=np.zeros(N,bool)
 for e in cfg.get('edits',[]):
@@ -119,13 +125,54 @@ for e in cfg.get('edits',[]):
   delta=np.asarray(e['delta'])*w*w*(3-2*w)
   for key in names if j=='Root' else ([j,j[0]+'Toe'] if j.endswith('Ankle') else [j]):Q[key][t]+=delta
   mask[t]=True
-frames,audit=solve(Q)
+# The current solver is frame-local. Include contact anchor and unedited inputs
+# in dependency checks. Never interpolate or trim the original edit envelope.
+def digest(value):
+ return hashlib.sha256(json.dumps(value,sort_keys=True,allow_nan=False).encode()).hexdigest()
+fixed=digest([raw, {k:v for k,v in cfg.items() if k not in ('edits','phases','contacts','stills','tolerance_mm')},length])
+def signature(t):
+ return digest([[locks[s,t][0],locks[s,t][2]] if (s,t) in locks else None for s in sides])
+contact=[signature(t) for t in range(N)]
+inputs=[hashlib.sha256(np.array([Q[j][t] for j in names]).tobytes()).hexdigest() for t in range(N)]
+all_ids=list(range(N))
+base=[None]*N
+frames=[None]*N
+rows=[None]*N
+dirty=all_ids
+base_dirty=all_ids
+old=None
+if args.parent:
+ old=read(args.parent/'state.json')
+ if fixed!=old['fixed']:raise ValueError('Input or IK changed. Start a new preview.')
+ base=old['base']
+ rows=old['rows']
+ frames=read(args.parent/'solved.json')['frames']
+ base_dirty=[t for t in all_ids if contact[t]!=old['contact'][t]]
+ dirty=sorted(set(base_dirty)|{t for t in all_ids if inputs[t]!=old['inputs'][t]})
+before=frames.copy() if old else base
+solve(P,base_dirty,base,[None]*N if old or mask.any() else rows)
+if old or mask.any():solve(Q,dirty,frames,rows)
+else:
+ # One solve for an unedited initial preview, including audit rows.
+ frames=base.copy()
+for t in all_ids:
+ for row in rows[t]:row[1]=labels[t]
+audit=[r for group in rows for r in group]
 changed=[i+1 for i in range(N) if frames[i]!=base[i]]
 if any(not mask[i-1] for i in changed):raise RuntimeError('outside edit')
 err=max(abs(norm(np.subtract(f[a],f[b]))-length[b]) for f in frames for a,b in edges)
 report=dict(changed=changed,locked_error_mm=max([r[-1] for r in audit if r[3]!='free'] or [0]),max_reach_error_mm=max(r[-1] for r in audit),bone_error_mm=err*1000,suggested=suggest,lengths=length)
 report['review']=[r[:4] for r in audit if r[-1]>cfg.get('tolerance_mm',5)]
+focus=dirty if old else all_ids
+if old:
+ focus=sorted(set(focus)|{t for t in all_ids if labels[t]!=old['labels'][t] or bool(mask[t])!=old['mask'][t]}|{i-1 for i in cfg.get('stills',[]) if 1<=i<=N})
+render=sorted({v for t in focus for v in range(max(0,t-args.context),min(N,t+args.context+1))}) if old else all_ids
+if not render:render=[0]
+report.update(recomputed=[t+1 for t in dirty],reused=N-len(dirty),preview_frames=[t+1 for t in render],
+              previous_changed=[t+1 for t in dirty if before[t]!=frames[t]])
 out.mkdir(parents=True,exist_ok=False)
+(out/'state.json').write_text(json.dumps(dict(fixed=fixed,base=base,rows=rows,inputs=inputs,
+ contact=contact,labels=labels,mask=mask.tolist()),allow_nan=False),encoding='utf8')
 for key,val in [('solved',dict(fps=fps,frames=frames,edges=edges)),('plan',cfg),('report',report)]:
  (out/(key+'.json')).write_text(json.dumps(val,indent=1,allow_nan=False),encoding='utf8')
 with (out/'audit.csv').open('w',encoding='utf-8-sig',newline='') as h:
@@ -133,7 +180,8 @@ with (out/'audit.csv').open('w',encoding='utf-8-sig',newline='') as h:
 video=cv.VideoWriter(str(out/'preview.mp4'),cv.VideoWriter_fourcc(*'mp4v'),fps,(1200,600))
 if not video.isOpened():raise RuntimeError('video encoder')
 scale=440/max(2,max(f['Head'][1]-ground for f in frames))
-for t,f in enumerate(frames):
+for t in render:
+ f=frames[t]
  img=np.full((600,1200,3),(33,25,19),np.uint8)
  def text(x,y,s,c=(235,230,223)):cv.putText(img,s,(x,y),0,.55,c,1,cv.LINE_AA)
  text(18,28,f'{t+1:03d} / {N}   {labels[t]}   {t/fps:.3f}s')
@@ -145,16 +193,16 @@ for t,f in enumerate(frames):
   cv.line(img,(x-195,525),(x+195,525),(90,90,90),1)
   for s,color in [('L',(212,207,36)),('R',(65,153,251))]:
    for u in range(max(1,t-10),t+1):cv.line(img,xy(frames[u-1][s+'Ankle']),xy(frames[u][s+'Ankle']),tuple(v//2 for v in color),2,cv.LINE_AA)
-  for before,row in [(True,base[t]),(False,f)]:
+  for ghost,row in [(True,before[t]),(False,f)]:
    for a,b in edges:
-    color=(99,89,80) if before else (212,207,36) if b.startswith('L') else (65,153,251) if b.startswith('R') else (220,220,220)
-    cv.line(img,xy(row[a]),xy(row[b]),color,2 if before else 5,cv.LINE_AA)
-    if not before:cv.circle(img,xy(row[b]),6,color,-1,cv.LINE_AA)
+    color=(99,89,80) if ghost else (212,207,36) if b.startswith('L') else (65,153,251) if b.startswith('R') else (220,220,220)
+    cv.line(img,xy(row[a]),xy(row[b]),color,2 if ghost else 5,cv.LINE_AA)
+    if not ghost:cv.circle(img,xy(row[b]),6,color,-1,cv.LINE_AA)
   cv.circle(img,xy(f['Head']),18,(220,220,220),2)
  for s,x in [('L',18),('R',240)]:text(x,570,s+'  '+locks.get((s,t),('free',))[0])
  text(520,570,'EDIT' if mask[t] else 'BASE')
  text(740,570,'IK residual %.1f mm'%max(r[-1] for r in audit[t*4:t*4+4]))
  video.write(img)
- if t==0 or labels[t]!=labels[t-1] or t+1 in cfg.get('stills',[]):cv.imwrite(str(out/f'{t+1:04}.jpg'),img)
+ if t==render[0] or (old and t in focus and t-1 not in focus) or labels[t]!=labels[t-1] or t+1 in cfg.get('stills',[]):cv.imwrite(str(out/f'{t+1:04}.jpg'),img)
 video.release()
-print('frames',N,'changed',changed,'lock mm',report['locked_error_mm'],'review',len(report['review']))
+print('frames',N,'solved',len(dirty),'lock mm',report['locked_error_mm'],'review',len(report['review']))

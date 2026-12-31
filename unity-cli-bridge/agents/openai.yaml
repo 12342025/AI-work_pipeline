@@ -1,0 +1,4 @@
+interface:
+  display_name: "Unity CLI 场景桥接"
+  short_description: "连接 Unity CLI Bridge，查询当前场景并修改对象与组件，回读验证结果"
+  default_prompt: "使用 $unity-cli-bridge 连接当前 Unity 项目，检查场景并完成指定的对象修改。"

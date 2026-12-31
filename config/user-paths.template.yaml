@@ -1,7 +1,7 @@
 # Copy to user-paths.yaml and edit for your machine. Do not commit personal paths.
 project:
   name: FPS-demo
-  root: "<SET_YOUR_PROJECT_ROOT>"  # e.g. D:/Projects/MyGame
+  root: "<SET_YOUR_PROJECT_ROOT>"
   asset_root: "${PROJECT_ROOT}/asset"
   pipeline_root: "${PROJECT_ROOT}/AI-work-pipeline"
   validation_root: "${PIPELINE_ROOT}/validation"
