@@ -82,4 +82,3 @@ for name,data in [('report',report),('pose',dict(report=report,rows=rows))]:
  (a.out/(name+'.json')).write_text(json.dumps(data,allow_nan=False),encoding='utf8')
 print(report['detected'],len(rows),counts)
 if not report['detected'] or len(rows)!=end-a.start:raise SystemExit('missing poses or incomplete decode')
-
