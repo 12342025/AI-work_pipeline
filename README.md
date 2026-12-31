@@ -21,6 +21,12 @@
 
 搬箱行走案例保留了 **174 帧**骨骼预览。第 87 帧展示三个视角。求解报告的最大可达误差为 **128.47 mm**，适合定位需要复查的片段。动画、道具和总调度的证据口径见[案例与验证记录](docs/showcase/README.md)。
 
+### Unity 搬箱动作分层演示
+
+[![Unity 采样网格的正面和侧面预览，点击打开 MP4](docs/showcase/pickup-box-unity.jpg)](docs/showcase/pickup-box-unity.mp4)
+
+这段 **4.73 秒**视频展示拾箱时上半身动作与固定下肢，以及随后的持箱行走。画面由 Unity 采样的网格离线绘制。拾箱分层验证记录了 **142 个采样**。
+
 ## 开始使用
 
 1. 安装需要的 Skill。使用总调度器时，同时安装它调用的执行 Skill。
@@ -29,14 +35,15 @@
 
 ## 维护与发布
 
-需要 Python 3.10+、Git 和已授权的 GitHub 凭据。在仓库根执行。
+需要 Python 3.10+、Git 和已授权的 GitHub 凭据。Windows 可右键单击仓库根的 `Publish-Skills.ps1`，选择「使用 PowerShell 运行」。脚本默认使用自身所在的仓库。
 
 ```powershell
-python tools/publish_skills.py
-python tools/publish_skills.py --apply
-python tools/publish_skills.py --push
+.\Publish-Skills.ps1
+.\Publish-Skills.ps1 -CheckOnly
 ```
 
-第一条预检本地五份 Skill，第二条写入当前克隆，第三条验证远端分支后提交并推送。可通过 `--source` 指定另一个本地 Skill 根目录，通过 `--repo` 指定目标克隆。发布会同步清单内的文本和脚本，检测到未处理的绝对路径或凭据模式会中止。已有案例资源、模型、缓存和个人配置不参与日常同步。发布已人工审核的展示更新时加 `--include-showcase`。
+第一条检查导出内容和仓库已跟踪的文本，通过后同步、提交并推送。第二条只检查。可通过 `-Python`、`-SkillsRoot` 或 `-Repository` 指定环境。启动器也读取本地 Git 配置 `skillPublisher.python`，可用它保存本机 Python 位置。
+
+默认同步清单内的 Skill 文本和脚本。残留绝对路径或凭据模式会阻止发布，并报告文件和行号。发布已审核的展示更新时加 `-IncludeShowcase`。其他平台可直接运行 `python tools/publish_skills.py --push`。
 
 推送在本地提交后失败时，先检查该提交及失败原因。若远端仍处在该提交的父提交，使用常规 `git push` 重试。

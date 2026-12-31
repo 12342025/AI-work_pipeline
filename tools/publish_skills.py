@@ -20,13 +20,16 @@ CONTENT_DIRS = {"agents", "assets", "references", "scripts"}
 SHOWCASE = {
     "README.md",
     "docs/showcase/carry-box-frame-087.jpg",
+    "docs/showcase/pickup-box-unity.jpg",
+    "docs/showcase/pickup-box-unity.mp4",
     "docs/showcase/validation.svg",
     "docs/showcase/README.md",
     "tools/publish_skills.py",
+    "Publish-Skills.ps1",
     "config/user-paths.template.yaml",
 }
 LOCAL_PATH = re.compile(
-    r"(?i)(?<![\w/])[a-z]:[/\\](?!/)|\\\\[\w.-]+\\[\w.$-]+"
+    r"(?i)(?<![\w/])[a-z]:(?:/|\\+)(?!/)|\\\\[\w.-]+\\[\w.$-]+"
     r"|(?<![\w/])/(?:Users|home|mnt|Volumes|private|opt|tmp|var|etc)/"
 )
 CREDENTIAL = re.compile(
@@ -84,17 +87,21 @@ def sanitize(relative, contents, source):
                 "开始前请用户提供工作根目录、输出目录、输入视频或模型及 Python 和 Blender 路径。需要 Unity 验证时另行确认 Unity 项目与编辑器路径。",
             )
     if relative.as_posix() == "character-video-animation/scripts/motion.py":
-        for field, default in (
-            ("blender", "'D:/blender/blender.exe'"),
-            ("unityExe", "'D:/Unity Hub/'+read_version(version)+'/Editor/Unity.exe'"),
-            ("unityProject", "str(project/project.name)"),
-        ):
-            contents = contents.replace(f"cfg.get('{field}',{default})", f"cfg['{field}']")
+        contents = re.sub(
+            r"(?m)^( +(?:bl|editor|unity)=path\()cfg\.get\('(blender|unityExe|unityProject)',.+\)\)$",
+            r"\1cfg['\2'])",
+            contents,
+        )
     if relative.as_posix() == "character-video-animation/scripts/diagnostics.py":
         contents = contents.replace(
             "args=p.parse_args()",
             "p.add_argument('--font', type=Path, required=True, help='Font with Chinese glyphs')\nargs=p.parse_args()",
-        ).replace("ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',s)", "ImageFont.truetype(str(args.font),s)")
+        )
+        contents = re.sub(
+            r"ImageFont\.truetype\('[a-zA-Z]:/[^'\n]+',s\)",
+            "ImageFont.truetype(str(args.font),s)",
+            contents,
+        )
     if relative.as_posix() == "character-video-animation/references/production.md":
         contents = contents.replace('/scripts/diagnostics.py" "$newOutput/pose.json"', '/scripts/diagnostics.py" "$newOutput/pose.json" --font "<FONT_FILE>"')
     if LOCAL_PATH.search(contents) or CREDENTIAL.search(contents):
@@ -135,6 +142,37 @@ def replace_file(path, data):
             temporary.unlink(missing_ok=True)
 
 
+def audit_repository(repo, files, selection):
+    """Check the text that would remain in the checkout after the export."""
+    tracked = git(repo, "ls-files", "-z").split("\0")
+    findings = []
+    for name in sorted(set(tracked).union(selection) - {""}):
+        relative = Path(name)
+        target = repo / relative
+        ensure_plain(target, repo)
+        data = files.get(relative)
+        if data is None:
+            if not target.is_file():
+                continue
+            data = target.read_bytes()
+        if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+            contents = data.decode("utf-16")
+        elif b"\0" in data:
+            continue
+        else:
+            try:
+                contents = data.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                if relative.suffix in TEXT_TYPES or relative.suffix in {".ps1", ".txt", ".svg"}:
+                    findings.append(f"{name} (unsupported text encoding)")
+                continue
+        for number, line in enumerate(contents.splitlines(), 1):
+            if LOCAL_PATH.search(line) or CREDENTIAL.search(line):
+                findings.append(f"{name}:{number}")
+    if findings:
+        raise SystemExit("Publication blocked by local paths or credentials:\n" + "\n".join(findings))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=Path(os.getenv("CODEX_HOME") or Path.home() / ".codex") / "skills")
@@ -160,9 +198,8 @@ def main():
             ensure_plain(repo / item, repo)
             if not (repo / item).is_file():
                 parser.error(f"Missing reviewed showcase file {item}")
-            if Path(item).suffix in {".md", ".yaml", ".svg"}:
-                sanitize(Path(item), (repo / item).read_text(encoding="utf-8"), args.source.resolve())
         selection.update(SHOWCASE)
+    audit_repository(repo, files, selection)
     print(f"Validated {len(files)} files in {len(SKILLS)} Skills. {len(changed)} files to update.", flush=True)
     for relative in changed:
         print(relative.as_posix(), flush=True)
