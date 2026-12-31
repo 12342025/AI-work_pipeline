@@ -23,7 +23,7 @@
 
 ### Unity 搬箱动作分层演示
 
-[![Unity 采样网格的正面和侧面预览，点击打开 MP4](docs/showcase/pickup-box-unity.jpg)](docs/showcase/pickup-box-unity.mp4)
+https://github.com/user-attachments/assets/4da7c14e-d13a-42b6-ab96-bed8701f0555
 
 这段 **4.73 秒**视频展示拾箱时上半身动作与固定下肢，以及随后的持箱行走。画面由 Unity 采样的网格离线绘制。拾箱分层验证记录了 **142 个采样**。
 

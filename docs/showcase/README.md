@@ -17,7 +17,7 @@
 
 ## Unity 拾箱与持箱行走
 
-[![点击打开 Unity 双视角演示视频](pickup-box-unity.jpg)](pickup-box-unity.mp4)
+https://github.com/user-attachments/assets/4da7c14e-d13a-42b6-ab96-bed8701f0555
 
 视频为 **142 帧、30 fps、4.73 秒**。前段观察上半身拾箱时的下肢状态，后段观察持箱姿势与下半身步态的组合。发布版保留了 Unity 网格的两个视角。
 
